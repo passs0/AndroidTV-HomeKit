@@ -314,6 +314,9 @@ public class MainActivity extends Activity {
                     adbStatusView.setTextColor(Color.parseColor("#F85149"));
                     break;
             }
+        }
+    }
+
     private String getLocalIpAddress() {
         try {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
