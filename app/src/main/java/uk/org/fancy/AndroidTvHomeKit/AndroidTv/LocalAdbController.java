@@ -67,6 +67,7 @@ public class LocalAdbController {
 
     private volatile Status status = Status.DISCONNECTED;
     private volatile String lastError = "";
+    private volatile boolean useFastInjector = false;
     private Socket socket;
     private OutputStream out;
     private int remoteShellId = 0;
@@ -104,7 +105,7 @@ public class LocalAdbController {
                 return;
             }
             try {
-                String cmd = "input keyevent " + keyCode + "\n";
+                String cmd = useFastInjector ? (keyCode + "\n") : ("input keyevent " + keyCode + "\n");
                 synchronized (writeLock) {
                     if (out != null && remoteShellId != 0) {
                         sendPacket(out, A_WRTE, localShellId, remoteShellId, cmd.getBytes(StandardCharsets.UTF_8));
@@ -182,11 +183,25 @@ public class LocalAdbController {
                 this.socket = s;
                 this.out = os;
                 this.remoteShellId = rId;
+                this.useFastInjector = false;
             }
             status = Status.CONNECTED;
             Log.i(TAG, "Connected to local ADB shell on " + HOST + ":" + PORT);
 
             startReaderThread(s, in);
+
+            try {
+                String apkPath = context.getPackageCodePath();
+                String startInjector = "CLASSPATH=" + apkPath + " app_process / "
+                    + AdbKeyInjector.class.getName() + "\n";
+                synchronized (writeLock) {
+                    if (out != null && remoteShellId != 0) {
+                        sendPacket(out, A_WRTE, localShellId, remoteShellId, startInjector.getBytes(StandardCharsets.UTF_8));
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Could not start fast key injector, using input keyevent fallback", e);
+            }
             return true;
         } catch (Exception e) {
             Log.w(TAG, "Local ADB connection failed: " + e.getMessage());
@@ -203,6 +218,15 @@ public class LocalAdbController {
                 while (!s.isClosed()) {
                     AdbPacket pkt = readPacket(in);
                     if (pkt.command == A_WRTE) {
+                        if (pkt.data != null && pkt.data.length > 0) {
+                            String text = new String(pkt.data, StandardCharsets.UTF_8);
+                            if (text.contains("READY")) {
+                                useFastInjector = true;
+                                Log.i(TAG, "Fast in-memory AdbKeyInjector active");
+                            } else if (text.contains("Exception") || text.contains("Error")) {
+                                Log.w(TAG, "ADB shell output: " + text.trim());
+                            }
+                        }
                         synchronized (writeLock) {
                             if (out != null && pkt.arg0 != 0) {
                                 sendPacket(out, A_OKAY, localShellId, pkt.arg0, new byte[0]);
@@ -225,6 +249,7 @@ public class LocalAdbController {
     }
 
     private void closeQuietly() {
+        useFastInjector = false;
         synchronized (writeLock) {
             remoteShellId = 0;
             if (socket != null) {
