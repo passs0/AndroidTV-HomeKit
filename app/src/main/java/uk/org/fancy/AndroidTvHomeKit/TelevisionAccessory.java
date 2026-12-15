@@ -42,7 +42,7 @@ public class TelevisionAccessory implements HomekitAccessory, Bridge {
 
 	public String getLabel() {
 		String name = service.implementation.getName();
-		return (name != null && !name.isEmpty()) ? name : "Philips Android TV";
+		return (name != null && !name.isEmpty()) ? name : "Android TV";
 	}
 
 	public void identify() {

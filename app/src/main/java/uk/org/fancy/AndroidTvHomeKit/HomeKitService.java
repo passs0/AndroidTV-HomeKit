@@ -43,7 +43,7 @@ public class HomeKitService extends Service {
     private Runnable stateListener;
 
     private TelevisionInterface getImplementation() {
-        return new uk.org.fancy.AndroidTvHomeKit.Philips.Television(this);
+        return new uk.org.fancy.AndroidTvHomeKit.AndroidTv.Television(this);
     }
 
     public PollThread pollThread = new PollThread();

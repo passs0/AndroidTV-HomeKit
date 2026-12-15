@@ -16,7 +16,7 @@
 
     <application
         android:icon="@mipmap/icon"
-        android:banner="@mipmap/icon"
+        android:banner="@drawable/banner"
         android:label="HomeKit TV"
         android:usesCleartextTraffic="true">
 

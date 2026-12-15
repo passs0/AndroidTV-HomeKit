@@ -1,7 +1,6 @@
 package uk.org.fancy.AndroidTvHomeKit;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -11,20 +10,18 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.util.UUID;
-import uk.org.fancy.AndroidTvHomeKit.Philips.Television;
-import uk.org.fancy.AndroidTvHomeKit.Philips.xtv.XTvHttp;
+
+import uk.org.fancy.AndroidTvHomeKit.AndroidTv.LocalAdbController;
+import uk.org.fancy.AndroidTvHomeKit.AndroidTv.Television;
 
 public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -32,7 +29,7 @@ public class MainActivity extends Activity {
     private TextView pinTextView;
     private TextView statusTitleView;
     private TextView statusDetailsView;
-    private TextView xtvStatusView;
+    private TextView adbStatusView;
     private String lastRenderedPin = null;
 
     private final Runnable pollUiRunnable = new Runnable() {
@@ -46,7 +43,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         startHomeKitService();
         setContentView(buildDashboardView());
     }
@@ -99,7 +95,7 @@ public class MainActivity extends Activity {
         leftCard.setBackground(leftBg);
 
         TextView qrHeader = new TextView(this);
-        qrHeader.setText("Apple Ev (HomeKit) Kurulum Kodu");
+        qrHeader.setText("Apple HomeKit Setup");
         qrHeader.setTextColor(Color.WHITE);
         qrHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         qrHeader.setTypeface(Typeface.DEFAULT_BOLD);
@@ -107,7 +103,7 @@ public class MainActivity extends Activity {
         leftCard.addView(qrHeader);
 
         TextView qrSub = new TextView(this);
-        qrSub.setText("iPhone veya iPad'de Ev (Home) uygulamasını açıp\n'Aksesuar Ekle' ile bu QR kodu okutun");
+        qrSub.setText("Open the Home app on your iPhone or iPad,\ntap '+' -> Add Accessory, and scan this QR code");
         qrSub.setTextColor(Color.parseColor("#8B949E"));
         qrSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         qrSub.setGravity(Gravity.CENTER);
@@ -154,14 +150,14 @@ public class MainActivity extends Activity {
         rightCard.setBackground(rightBg);
 
         statusTitleView = new TextView(this);
-        statusTitleView.setText("Philips Android TV HomeKit");
+        statusTitleView.setText("Android TV HomeKit");
         statusTitleView.setTextColor(Color.WHITE);
         statusTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         statusTitleView.setTypeface(Typeface.DEFAULT_BOLD);
         rightCard.addView(statusTitleView);
 
         statusDetailsView = new TextView(this);
-        statusDetailsView.setText("HomeKit servisi kontrol ediliyor...");
+        statusDetailsView.setText("Checking HomeKit service...");
         statusDetailsView.setTextColor(Color.parseColor("#C9D1D9"));
         statusDetailsView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(
@@ -171,44 +167,51 @@ public class MainActivity extends Activity {
         detailsLp.topMargin = dp(12);
         rightCard.addView(statusDetailsView, detailsLp);
 
-        xtvStatusView = new TextView(this);
-        xtvStatusView.setText("Gelişmiş TV API (Ambilight): Kontrol ediliyor...");
-        xtvStatusView.setTextColor(Color.parseColor("#7EE787"));
-        xtvStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        LinearLayout.LayoutParams xtvLp = new LinearLayout.LayoutParams(
+        adbStatusView = new TextView(this);
+        adbStatusView.setText("Local Remote Control (ADB): Connecting...");
+        adbStatusView.setTextColor(Color.parseColor("#7EE787"));
+        adbStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        LinearLayout.LayoutParams adbLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        xtvLp.topMargin = dp(8);
-        xtvLp.bottomMargin = dp(20);
-        rightCard.addView(xtvStatusView, xtvLp);
+        adbLp.topMargin = dp(8);
+        adbLp.bottomMargin = dp(20);
+        rightCard.addView(adbStatusView, adbLp);
 
-        Button pairXtvButton = createActionButton("Gelişmiş TV API Eşleştir (Ambilight / Ekstra)", "#238636");
-        pairXtvButton.setOnClickListener(v -> startPhilipsApiPairing());
-        rightCard.addView(pairXtvButton, createButtonLayoutParams());
+        Button reconnectAdbButton = createActionButton("Reconnect Local Remote (ADB)", "#238636");
+        reconnectAdbButton.setOnClickListener(v -> {
+            HomeKitService svc = HomeKitService.instance;
+            if (svc != null && svc.implementation instanceof Television) {
+                ((Television) svc.implementation).adb.reconnectAsync();
+                Toast.makeText(this, "Reconnecting local ADB remote...", Toast.LENGTH_SHORT).show();
+                handler.postDelayed(this::updateStatusUi, 1000);
+            }
+        });
+        rightCard.addView(reconnectAdbButton, createButtonLayoutParams());
 
-        Button resetHomeKitButton = createActionButton("HomeKit Eşleşmesini Sıfırla (Yeniden Ekle)", "#1F6FEB");
+        Button resetHomeKitButton = createActionButton("Reset HomeKit Pairing", "#1F6FEB");
         resetHomeKitButton.setOnClickListener(v -> {
             if (HomeKitService.instance != null) {
                 HomeKitService.instance.resetHomeKitPairings();
-                Toast.makeText(this, "HomeKit eşleşmesi sıfırlandı. Ev uygulamasından tekrar ekleyebilirsiniz.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "HomeKit pairing reset. You can re-add the TV in the Home app.", Toast.LENGTH_LONG).show();
                 updateStatusUi();
             }
         });
         rightCard.addView(resetHomeKitButton, createButtonLayoutParams());
 
-        Button testAmbilightButton = createActionButton("Servisi Yeniden Başlat / Yenile", "#30363D");
-        testAmbilightButton.setOnClickListener(v -> {
+        Button restartServiceButton = createActionButton("Restart / Refresh Service", "#30363D");
+        restartServiceButton.setOnClickListener(v -> {
             startHomeKitService();
             updateStatusUi();
-            Toast.makeText(this, "HomeKit servis durumu güncellendi.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "HomeKit service refreshed.", Toast.LENGTH_SHORT).show();
         });
-        rightCard.addView(testAmbilightButton, createButtonLayoutParams());
+        rightCard.addView(restartServiceButton, createButtonLayoutParams());
 
         LinearLayout.LayoutParams rightCardLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f);
         root.addView(rightCard, rightCardLp);
 
-        pairXtvButton.requestFocus();
+        reconnectAdbButton.requestFocus();
         return root;
     }
 
@@ -253,15 +256,14 @@ public class MainActivity extends Activity {
             String uri = HomeKitSetupPayload.generateSetupUri(pin, 31, HomeKitSetupPayload.DEFAULT_SETUP_ID);
             Bitmap bmp = Qr.encode(uri).toBitmap(dp(220));
             qrImageView.setImageBitmap(bmp);
-        } catch (Exception e) {
-            // Ignore QR error
+        } catch (Exception ignored) {
         }
     }
 
     private void updateStatusUi() {
         HomeKitService svc = HomeKitService.instance;
         if (svc == null) {
-            statusDetailsView.setText("Durum: HomeKit servisi başlatılıyor...");
+            statusDetailsView.setText("Status: Starting HomeKit service...");
             return;
         }
 
@@ -273,94 +275,41 @@ public class MainActivity extends Activity {
 
         renderQrForPin(pin);
 
-        String tvName = svc.implementation != null ? svc.implementation.getName() : "Philips TV";
+        String tvName = svc.implementation != null ? svc.implementation.getName() : "Android TV";
         String tvModel = svc.implementation != null ? svc.implementation.getModel() : "-";
         String tvSerial = svc.implementation != null ? svc.implementation.getSerialNumber() : "-";
 
         statusTitleView.setText(tvName + " (" + tvModel + ")");
 
         StringBuilder sb = new StringBuilder();
-        sb.append("• Sunucu Durumu: ").append(svc.isStarted() ? "Aktif (Port " + HomeKitService.PORT + ")" : "Başlatılıyor...").append("\n");
-        sb.append("• HomeKit Eşleşme: ").append(paired ? "Eşleşti (" + pairedUsers + " iOS Cihazı)" : "Eşleşmeye Hazır (Ev Uygulamasından Ekleyin)").append("\n");
-        sb.append("• Aksesuar Kimliği (MAC): ").append(mac).append("  |  Seri No: ").append(tvSerial).append("\n");
-        sb.append("• Özellikler: Güç (Aç/Kapat), Ses Seviyesi, HDMI/Giriş Seçimi, Kumanda, Ambilight");
+        sb.append("• HAP Server: ").append(svc.isStarted() ? "Running (Port " + HomeKitService.PORT + ")" : "Starting...").append("\n");
+        sb.append("• HomeKit Pairing: ").append(paired ? "Paired (" + pairedUsers + " iOS device" + (pairedUsers == 1 ? "" : "s") + ")" : "Ready to Pair (Add in Apple Home)").append("\n");
+        sb.append("• Accessory ID (MAC): ").append(mac).append("  |  Serial: ").append(tvSerial).append("\n");
+        sb.append("• Controls: Power, Volume & Mute, D-Pad Navigation, Playback, Inputs");
         statusDetailsView.setText(sb.toString());
 
         if (svc.implementation instanceof Television) {
             Television tv = (Television) svc.implementation;
-            boolean hasCreds = tv.xtvhttp.hasCredentials();
-            xtvStatusView.setText(hasCreds
-                ? "Gelişmiş TV API: Eşleşti (Ambilight & Girişler Aktif)"
-                : "Gelişmiş TV API: Eşleşmedi (Philips Ambilight için aşağıdaki butonla eşleştirin)");
-            xtvStatusView.setTextColor(Color.parseColor(hasCreds ? "#7EE787" : "#FFA657"));
-        }
-    }
-
-    private void startPhilipsApiPairing() {
-        HomeKitService svc = HomeKitService.instance;
-        if (svc == null || !(svc.implementation instanceof Television)) {
-            Toast.makeText(this, "Servis henüz hazır değil.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        Television tv = (Television) svc.implementation;
-        String newDeviceId = "hk_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
-        Toast.makeText(this, "Philips TV eşleşme isteği gönderiliyor...", Toast.LENGTH_SHORT).show();
-
-        tv.xtvhttp.pairRequest(newDeviceId, "AndroidTvHomeKit").whenComplete((session, err) -> {
-            if (err != null || session == null) {
-                runOnUiThread(() -> Toast.makeText(this, "Eşleşme isteği hatası: " + err, Toast.LENGTH_LONG).show());
-                return;
+            LocalAdbController.Status adbStatus = tv.adb.getStatus();
+            switch (adbStatus) {
+                case CONNECTED:
+                    adbStatusView.setText("• Local Remote (ADB): Connected");
+                    adbStatusView.setTextColor(Color.parseColor("#7EE787"));
+                    break;
+                case WAITING_AUTHORIZATION:
+                    adbStatusView.setText("• Local Remote (ADB): Waiting — tap 'Always allow' on TV prompt");
+                    adbStatusView.setTextColor(Color.parseColor("#FFA657"));
+                    break;
+                case CONNECTING:
+                    adbStatusView.setText("• Local Remote (ADB): Connecting to 127.0.0.1:5555...");
+                    adbStatusView.setTextColor(Color.parseColor("#58A6FF"));
+                    break;
+                default:
+                    String err = tv.adb.getLastError();
+                    adbStatusView.setText("• Local Remote (ADB): Disconnected" + (err.isEmpty() ? "" : " (" + err + ")"));
+                    adbStatusView.setTextColor(Color.parseColor("#F85149"));
+                    break;
             }
-
-            // Wait 1.2s for Toast PIN to appear in logcat, try auto-reading first
-            handler.postDelayed(() -> {
-                String autoPin = XTvHttp.readPinFromLogcat();
-                if (autoPin != null && autoPin.length() == 4) {
-                    completePhilipsPairing(tv, session, autoPin, true);
-                } else {
-                    showManualPinDialog(tv, session);
-                }
-            }, 1200);
-        });
-    }
-
-    private void completePhilipsPairing(Television tv, XTvHttp.PairSession session, String pin, boolean wasAuto) {
-        tv.xtvhttp.pairGrant(session, pin).whenComplete((ok, err) -> {
-            runOnUiThread(() -> {
-                if (Boolean.TRUE.equals(ok)) {
-                    tv.saveCredentials(session.deviceId, session.authKey);
-                    updateStatusUi();
-                    Toast.makeText(
-                        this,
-                        (wasAuto ? "Otomatik PIN (" + pin + ") ile " : "") + "Philips TV API eşleşmesi tamamlandı!",
-                        Toast.LENGTH_LONG
-                    ).show();
-                } else if (wasAuto) {
-                    showManualPinDialog(tv, session);
-                } else {
-                    Toast.makeText(this, "PIN doğrulaması başarısız oldu.", Toast.LENGTH_LONG).show();
-                }
-            });
-        });
-    }
-
-    private void showManualPinDialog(Television tv, XTvHttp.PairSession session) {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setHint("Ekranda görünen 4 haneli PIN");
-
-        new AlertDialog.Builder(this)
-            .setTitle("Philips TV PIN Kodu")
-            .setMessage("TV ekranının altında beliren 4 haneli PIN kodunu girin:")
-            .setView(input)
-            .setPositiveButton("Onayla", (d, w) -> {
-                String pin = input.getText().toString().trim();
-                if (!pin.isEmpty()) {
-                    completePhilipsPairing(tv, session, pin, false);
-                }
-            })
-            .setNegativeButton("İptal", null)
-            .show();
+        }
     }
 }
