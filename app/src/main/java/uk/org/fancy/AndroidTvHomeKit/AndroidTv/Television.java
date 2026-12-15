@@ -134,11 +134,10 @@ public class Television implements TelevisionInterface,
             case BACK:
                 return KeyEvent.KEYCODE_BACK;
             case EXIT:
+            case INFORMATION:
                 return KeyEvent.KEYCODE_HOME;
             case PLAY_PAUSE:
                 return KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-            case INFORMATION:
-                return KeyEvent.KEYCODE_INFO;
             default:
                 return KeyEvent.KEYCODE_UNKNOWN;
         }
