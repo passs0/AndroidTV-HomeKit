@@ -20,6 +20,7 @@ public class Television implements TelevisionInterface,
 
     public final HomeKitService service;
     public final LocalAdbController adb;
+    public final KeyboardWebServer webKeyboard;
     private final PowerState powerStateManager;
     private final InputSourceManager inputSourceManager;
     private final TelevisionSpeaker speaker;
@@ -34,6 +35,8 @@ public class Television implements TelevisionInterface,
         this.service = service;
         this.adb = new LocalAdbController(service);
         this.adb.connectAsync();
+        this.webKeyboard = new KeyboardWebServer(this);
+        this.webKeyboard.start();
 
         this.model = (Build.MODEL != null && !Build.MODEL.isEmpty()) ? Build.MODEL : "Android TV";
         this.manufacturer = (Build.MANUFACTURER != null && !Build.MANUFACTURER.isEmpty()) ? Build.MANUFACTURER : "Android";

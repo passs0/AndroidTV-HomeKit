@@ -120,6 +120,36 @@ public class LocalAdbController {
         });
     }
 
+    public void sendText(String text) {
+        if (text == null || text.isEmpty()) return;
+        executor.execute(() -> {
+            if (!ensureConnected()) {
+                Log.w(TAG, "Cannot send text: ADB not connected (" + status + ")");
+                return;
+            }
+            try {
+                String cmd;
+                if (useFastInjector) {
+                    String b64 = Base64.encodeToString(text.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    cmd = "TEXT_B64:" + b64 + "\n";
+                } else {
+                    String escaped = text.replace("'", "'\\''").replace(" ", "%s");
+                    cmd = "input text '" + escaped + "'\n";
+                }
+                synchronized (writeLock) {
+                    if (out != null && remoteShellId != 0) {
+                        sendPacket(out, A_WRTE, localShellId, remoteShellId, cmd.getBytes(StandardCharsets.UTF_8));
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error sending text", e);
+                closeQuietly();
+                status = Status.ERROR;
+                lastError = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+        });
+    }
+
     public void shutdown() {
         closeQuietly();
         executor.shutdownNow();

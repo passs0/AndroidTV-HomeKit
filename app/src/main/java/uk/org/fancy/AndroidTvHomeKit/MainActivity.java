@@ -6,6 +6,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import uk.org.fancy.AndroidTvHomeKit.AndroidTv.KeyboardWebServer;
 import uk.org.fancy.AndroidTvHomeKit.AndroidTv.LocalAdbController;
 import uk.org.fancy.AndroidTvHomeKit.AndroidTv.Television;
 
@@ -285,6 +288,7 @@ public class MainActivity extends Activity {
         sb.append("• HAP Server: ").append(svc.isStarted() ? "Running (Port " + HomeKitService.PORT + ")" : "Starting...").append("\n");
         sb.append("• HomeKit Pairing: ").append(paired ? "Paired (" + pairedUsers + " iOS device" + (pairedUsers == 1 ? "" : "s") + ")" : "Ready to Pair (Add in Apple Home)").append("\n");
         sb.append("• Accessory ID (MAC): ").append(mac).append("  |  Serial: ").append(tvSerial).append("\n");
+        sb.append("• Web Keyboard: http://").append(getLocalIpAddress()).append(":").append(KeyboardWebServer.PORT).append("\n");
         sb.append("• Controls: Power, Volume & Mute, D-Pad Navigation, Playback, Inputs");
         statusDetailsView.setText(sb.toString());
 
@@ -310,6 +314,18 @@ public class MainActivity extends Activity {
                     adbStatusView.setTextColor(Color.parseColor("#F85149"));
                     break;
             }
+    private String getLocalIpAddress() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (wm != null) {
+                WifiInfo info = wm.getConnectionInfo();
+                int ip = info != null ? info.getIpAddress() : 0;
+                if (ip != 0) {
+                    return (ip & 0xFF) + "." + ((ip >> 8) & 0xFF) + "." + ((ip >> 16) & 0xFF) + "." + ((ip >> 24) & 0xFF);
+                }
+            }
+        } catch (Exception ignored) {
         }
+        return "<TV_IP>";
     }
 }
