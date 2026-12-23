@@ -1,16 +1,16 @@
-<h1 align="center">AndroidTV-HomeKit</h1>
+<h1 align="center">Android TV HomeKit</h1>
 
 <p align="center">
   Native Apple HomeKit TV bridge for Android TV with low-latency ADB remote control and web keyboard input.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android%20TV-HomeKit-black?logo=apple" alt="Android TV HomeKit" />
+  <img src="https://img.shields.io/badge/Android%20TV-HomeKit-black?logo=android" alt="Android TV" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
 </p>
 
 <p align="center">
-  <img src="pairing_screen.png" width="600" alt="AndroidTV-HomeKit Pairing Screen" />
+  <img src="assets/preview.png" width="600" alt="Android TV HomeKit" />
 </p>
 
 ---
