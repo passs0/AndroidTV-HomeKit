@@ -27,7 +27,7 @@
 Build and install over ADB:
 
 ```zsh
-git clone https://github.com/passs0/AndroidTVHomeKit.git && cd AndroidTVHomeKit
+git clone https://github.com/passs0/android-tv-homekit.git && cd android-tv-homekit
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
