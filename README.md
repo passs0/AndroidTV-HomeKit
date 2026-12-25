@@ -34,6 +34,16 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Launch **HomeKit TV** on your TV, scan the pairing QR code in Apple Home, and enable Wireless Debugging if prompted.
 
+To keep the background HomeKit service always connected without Android TV Doze/standby killing it:
+
+```zsh
+adb shell dumpsys deviceidle whitelist +uk.org.fancy.AndroidTvHomeKit
+adb shell am set-standby-bucket uk.org.fancy.AndroidTvHomeKit active
+adb shell cmd appops set uk.org.fancy.AndroidTvHomeKit RUN_IN_BACKGROUND allow
+adb shell cmd appops set uk.org.fancy.AndroidTvHomeKit RUN_ANY_IN_BACKGROUND allow
+adb shell am start-foreground-service -n uk.org.fancy.AndroidTvHomeKit/.HomeKitService
+```
+
 ## Credits
 
 - Upstream [ichZara/AndroidTV-HomeKit](https://github.com/ichZara/AndroidTV-HomeKit) and [samuelthomas2774/android-tv-homekit](https://github.com/samuelthomas2774/android-tv-homekit).
