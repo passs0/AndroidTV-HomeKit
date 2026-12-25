@@ -157,14 +157,14 @@ public class HomeKitService extends Service {
             if (nm != null) {
                 NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "Apple HomeKit Servisi",
+                    "Apple HomeKit Service",
                     NotificationManager.IMPORTANCE_LOW
                 );
                 nm.createNotificationChannel(channel);
             }
             Notification notification = new Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("Apple HomeKit TV Servisi")
-                .setContentText("HomeKit sunucusu aktif (Port " + PORT + ")")
+                .setContentTitle("Apple HomeKit TV Service")
+                .setContentText("HomeKit server active (Port " + PORT + ")")
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .build();
             startForeground(1, notification);
